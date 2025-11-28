@@ -1,15 +1,29 @@
-const mongoose = require("mongoose");
+const { PrismaClient } = require('@prisma/client');
+const { PrismaPg } = require('@prisma/adapter-pg');
+const { Pool } = require('pg');
 
-mongoose.set("strictQuery", false);
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
 
-mongoose.connect(process.env.MONGODB_URI || "mongodb://localhost/fitness-tracker", {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-}, err => {
-  if (err) throw err;
-  console.log('Connected to MongoDB!')
-}
+const adapter = new PrismaPg(pool);
 
-);
+const prisma = new PrismaClient({
+  adapter,
+  log: ['query', 'info', 'warn', 'error'],
+});
 
-module.exports = mongoose.connection;
+// Test the connection
+prisma.$connect()
+  .then(() => console.log('Connected to PostgreSQL!'))
+  .catch(err => {
+    console.error('PostgreSQL connection error:', err);
+    process.exit(1);
+  });
+
+// Graceful shutdown
+process.on('beforeExit', async () => {
+  await prisma.$disconnect();
+});
+
+module.exports = prisma;

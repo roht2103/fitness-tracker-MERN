@@ -37,8 +37,7 @@ class AuthService {
 
   // get user id
   getUserId() {
-    return this.getProfile().data._id
-
+    return this.getProfile().data.id || this.getProfile().data._id;
   }
 
   // set token to localStorage and reload page to homepage

@@ -1,7 +1,8 @@
+require("dotenv").config();
 const express = require("express");
 const path = require("path");
 const routes = require("./routes");
-const db = require("./config/connection");
+const prisma = require("./config/connection");
 
 const PORT = process.env.PORT || 3001;
 const app = express();
@@ -20,8 +21,14 @@ if (process.env.NODE_ENV === "production") {
 
 app.use(routes);
 
-db.once("open", () => {
-  app.listen(PORT, () => {
-    console.log(`API server running on port ${PORT}!`);
+// Start server after Prisma connects
+prisma.$connect()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`API server running on port ${PORT}!`);
+    });
+  })
+  .catch((err) => {
+    console.error("Failed to connect to database:", err);
+    process.exit(1);
   });
-});
